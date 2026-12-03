@@ -26,9 +26,15 @@
 #include <securite/securite.h>
 #include <telecommande/telecommande.h>
 
-void setup() {
-  EcranInit();
+int IndexMusique, MusiqueActuelle;
+int* ptrIndexMusique = &IndexMusique;
+int* ptrMusiqueActuelle = &MusiqueActuelle;
 
+void setup() {
+  IndexMusique = 0;
+  MusiqueActuelle = 0;
+
+  EcranInit();
  Serial.begin(9600);
 }
 
@@ -74,7 +80,7 @@ listeLecture liste_chanson_artiste[64] = {
 
 void loop() {
 //  vol = (analogRead(A7))/10;
-  ControleLCD(liste_chanson_artiste);
+  ControleLCD(liste_chanson_artiste, ptrIndexMusique, ptrMusiqueActuelle);
 /*
     if (LireBoutonNavigation() == AUCUN_BOUTON) {
       BoutonONS = false;

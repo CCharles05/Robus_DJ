@@ -102,7 +102,14 @@ void EffacerEcran();
  */
 void AfficherLigne(uint8_t ligne, const char *texte);
 
-void ControleLCD(listeLecture listeChansonArtiste[]);
+
+
+/**
+ * @brief Permet de controler l'écran et donc la musique
+ * @param IndexMusique Le numéro de la chanson actuelle dans la sélection.
+ * @param MusiqueActuelle Le numéro de la chanson qui joue actuellement.
+ */
+void ControleLCD(listeLecture listeChansonArtiste[], int* IndexMusique,  int* MusiqueActuelle);
 
 /**
  * @brief Met le LCD en mode Afficher la selection.
