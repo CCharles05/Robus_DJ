@@ -22,14 +22,21 @@
 #include <lumiere-disco/lumiere-disco.h>
 #include <microphone/microphone.h>
 #include <mouvement/mouvement.h>
-#include <musique/musique.h>
-#include <securite/securite.h>
+
 #include <telecommande/telecommande.h>
+#ifndef PIN_CAPTEUR_GAUCHE
+#define PIN_CAPTEUR_GAUCHE A11
+#define PIN_CAPTEUR_CENTRE A12
+#define PIN_CAPTEUR_DROITE A13
+#endif
+
 
 void setup()
 {
+
 }
 
 void loop()
 {
+
 }

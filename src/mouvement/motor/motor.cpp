@@ -113,7 +113,7 @@ float metersToCounts(float distanceMeters)
     return rawEncoderCounts * currentMotorSettings.distanceCalibrationFactor;
 }
 
-void moveForward(float distanceMeters)
+void moveForward(float distanceMeters, bool (*stopCondition)(), float targetSpeed)
 {
     // Distance negative = reculer
     const float direction = (distanceMeters < 0.0f) ? -1.0f : 1.0f;
@@ -148,12 +148,19 @@ void moveForward(float distanceMeters)
         {
             break;
         }
-
+        if (stopCondition != nullptr && stopCondition())
+        {
+            break;
+        }
+        if (elapsedTimeMs > 8000)   // sécurité : jamais bloqué plus de 8 s
+        {
+            break;
+        }
         // Vitesse permise par la rampe d'acceleration (selon le temps)
-        float accelSpeed = accelerate(elapsedTimeMs, ACCELERATION_DURATION_MS, TARGET_SPEED);
+        float accelSpeed = accelerate(elapsedTimeMs, ACCELERATION_DURATION_MS, targetSpeed);
 
         // Vitesse permise par la rampe de freinage (selon la distance)
-        float decelSpeed = TARGET_SPEED;
+       float decelSpeed = targetSpeed;
 
         if (averageDistanceCounts >= decelerationStartCounts)
         {
@@ -163,7 +170,7 @@ void moveForward(float distanceMeters)
             // Calculer le progres du freinage entre 0 et 1
             float decelProgress = distanceDecelerated / remainingDecelDistance;
 
-            decelSpeed = decelerate(decelProgress, TARGET_SPEED);
+          decelSpeed = decelerate(decelProgress, targetSpeed);
         }
 
         // Garder la plus petite des deux vitesses pour que le freinage
@@ -190,11 +197,86 @@ void moveForward(float distanceMeters)
                            currentTargetSpeed * direction, currentTargetSpeed * direction,
                            leftSpeedTicks, rightSpeedTicks,
                            currentLeftCount, currentRightCount);
+  
         }
     }
 
     stopMotors();
 }
+
+void manualMove(int leftDir, int rightDir, bool rotation)
+{
+    static int lastLeftDir = 0;
+    static int lastRightDir = 0;
+    static unsigned long startTimeMs = 0;
+    static unsigned long lastPIDTimeMs = 0;
+    static int32_t previousLeftCount = 0;
+    static int32_t previousRightCount = 0;
+
+    // Rien a faire : on arrete
+    if (leftDir == 0 && rightDir == 0)
+    {
+        if (lastLeftDir != 0 || lastRightDir != 0)
+        {
+            stopMotors();
+            lastLeftDir = 0;
+            lastRightDir = 0;
+        }
+        return;
+    }
+
+    unsigned long currentTimeMs = millis();
+
+    // Le mouvement a change : on remet tout a zero
+    if (leftDir != lastLeftDir || rightDir != lastRightDir)
+    {
+        lastLeftDir = leftDir;
+        lastRightDir = rightDir;
+        startTimeMs = currentTimeMs;
+        lastPIDTimeMs = currentTimeMs;
+        ENCODER_ReadReset(LEFT);
+        ENCODER_ReadReset(RIGHT);
+        previousLeftCount = 0;
+        previousRightCount = 0;
+    }
+
+    float maxSpeed = rotation ? ROTATION_SPEED : TARGET_SPEED;
+    unsigned long accelDuration = rotation ? ROTATION_ACCELERATION_DURATION_MS : ACCELERATION_DURATION_MS;
+
+    float currentSpeed = accelerate(currentTimeMs - startTimeMs, accelDuration, maxSpeed);
+
+    // Lancer les roues tout de suite (le PID corrige ensuite)
+    if (currentTimeMs - startTimeMs < PID_INTERVAL_MS)
+    {
+        MOTOR_SetSpeed(LEFT, leftDir * currentSpeed);
+        MOTOR_SetSpeed(RIGHT, rightDir * currentSpeed);
+    }
+
+    // Correction PID reguliere
+    if (currentTimeMs - lastPIDTimeMs >= PID_INTERVAL_MS)
+    {
+        lastPIDTimeMs = currentTimeMs;
+
+        int32_t currentLeftCount = ENCODER_Read(LEFT);
+        int32_t currentRightCount = ENCODER_Read(RIGHT);
+
+        int32_t leftSpeedTicks = currentLeftCount - previousLeftCount;
+        int32_t rightSpeedTicks = currentRightCount - previousRightCount;
+
+        previousLeftCount = currentLeftCount;
+        previousRightCount = currentRightCount;
+
+        float kp = rotation ? currentMotorSettings.rotationPidKp : currentMotorSettings.pidKp;
+        float ki = rotation ? currentMotorSettings.rotationPidKi : currentMotorSettings.pidKi;
+        float maxCorr = rotation ? currentMotorSettings.rotationMaxPidCorrection : currentMotorSettings.maxPidCorrection;
+
+        adjustWheelPID(kp, ki, maxCorr,
+                       leftDir * currentSpeed, rightDir * currentSpeed,
+                       leftSpeedTicks, rightSpeedTicks,
+                       currentLeftCount, currentRightCount);
+    }
+}
+
 
 // Ramene chaque roue vers la cible apres l'arret. Sans ca, l'ecart entre
 // les roues et le glissement apres l'arret restent a chaque virage et
@@ -278,6 +360,11 @@ void rotateCounts(RotationDirection direction, int32_t targetCounts)
 
         // Arreter la rotation quand la cible est atteinte
         if (averageDistanceCounts >= totalTargetCounts)
+        {
+            break;
+        }
+    
+        if (elapsedTimeMs > 5000)
         {
             break;
         }

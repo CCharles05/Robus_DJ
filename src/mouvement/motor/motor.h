@@ -95,7 +95,16 @@ void MotorsInit();
  *
  * @param distanceMeters Distance a parcourir en metres (negative = reculer)
  */
-void moveForward(float distanceMeters);
+void moveForward(float distanceMeters, bool (*stopCondition)() = nullptr, float targetSpeed = TARGET_SPEED);
+
+/**
+ * fonction pour mouvement 
+ * 
+ *(roue gauche avance, roue droite avance, tourne)
+ * 
+ */
+void manualMove(int leftDir, int rightDir, bool rotation);
+
 
 /**
  * Convertit une distance en metres vers des impulsions d'encodeur.
