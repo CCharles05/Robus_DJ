@@ -48,7 +48,4 @@ void TraiterMessage(const Message &message);
  */
 void VerifierSecuriteMouvement();
 
-/** @brief Envoie la piste, le volume et l'état de lecture à la manette (LCD). */
-void EnvoyerEtatMusique();
-
 #endif

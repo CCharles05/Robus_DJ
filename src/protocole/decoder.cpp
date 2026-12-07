@@ -15,6 +15,7 @@
 
 #include <protocole/decoder.h>
 
+
 // --- Variables globales ---
 
 unsigned long dernierMessageMouvement = 0; // en millisecondes
