@@ -1,0 +1,54 @@
+/**
+ * ============================================================================
+ *  Robot DJ — Projet de session S1 (Robus)
+ * ============================================================================
+ *  @file    decoder.h
+ *  @brief   Réception des messages de l'ESP32 et exécution des commandes.
+ *
+ *  @details La manette envoie ses messages à l'ESP32 du robot (ESP-NOW), qui
+ *           les relaie ici par UART (Serial3). Ce module lit ces messages et
+ *           appelle la fonction qui correspond à chaque type. Il renvoie aussi
+ *           l'état de la musique à la manette pour son LCD.
+ *
+ *           Le format des messages est défini dans protocole.h (identique sur
+ *           les 3 cartes).
+ *
+ *  @author  Samit Adelyar
+ *  @date    2026-12-06
+ * ============================================================================
+ */
+
+#ifndef DECODER_H
+#define DECODER_H
+
+#include <config.h>
+#include <protocole/protocole.h>
+
+// Arrêt des moteurs si aucun TYPE_MOUVEMENT n'arrive pendant ce délai
+const unsigned long DELAI_SECURITE_MOUVEMENT_MS = 300;
+
+/** @brief Démarre la liaison série avec l'ESP32 (à appeler après BoardInit()). */
+void DecoderInit();
+
+/**
+ * @brief Lit les messages reçus de l'ESP32 et les exécute, sans bloquer.
+ *        À appeler dans loop().
+ */
+void ActualiserDecoder();
+
+/**
+ * @brief Fait l'action qui correspond à un message reçu.
+ * @param message Message valide reçu de l'ESP32.
+ */
+void TraiterMessage(const Message &message);
+
+/**
+ * @brief Arrête les moteurs si aucun TYPE_MOUVEMENT n'est arrivé depuis
+ *        DELAI_SECURITE_MOUVEMENT_MS.
+ */
+void VerifierSecuriteMouvement();
+
+/** @brief Envoie la piste, le volume et l'état de lecture à la manette (LCD). */
+void EnvoyerEtatMusique();
+
+#endif
